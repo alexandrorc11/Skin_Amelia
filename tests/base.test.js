@@ -1,39 +1,39 @@
 const request = require('supertest');
-const { crearApp } = require('../src/app');
+const { createApp } = require('../src/app');
 const { api } = require('./helpers');
 
-describe('Base del proyecto: seguridad general y manejo de errores', () => {
-  test('GET /api/salud responde 200', async () => {
-    const r = await api().get('/api/salud');
-    expect(r.status).toBe(200);
-    expect(r.body.estado).toBe('ok');
+describe('base del proyecto: seguridad general y errores', () => {
+  test('GET /api/health responde 200', async () => {
+    const res = await api().get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body.estado).toBe('ok');
   });
 
-  test('incluye cabeceras de seguridad y no revela el framework', async () => {
-    const r = await api().get('/api/salud');
-    expect(r.headers['x-powered-by']).toBeUndefined();
-    expect(r.headers['x-content-type-options']).toBe('nosniff');
+  test('manda cabeceras de seguridad y no revela el framework', async () => {
+    const res = await api().get('/api/health');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 
-  test('una ruta inexistente devuelve 404 en JSON', async () => {
-    const r = await api().get('/api/no-existe');
-    expect(r.status).toBe(404);
-    expect(r.body.error).toBeDefined();
+  test('una ruta que no existe responde 404 en json', async () => {
+    const res = await api().get('/api/no-existe');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBeDefined();
   });
 
-  test('un JSON mal formado devuelve 400', async () => {
-    const r = await api().post('/api/salud').set('Content-Type', 'application/json').send('{"a": ');
-    expect(r.status).toBe(400);
+  test('un json mal escrito responde 400', async () => {
+    const res = await api().post('/api/auth/login').set('Content-Type', 'application/json').send('{"a": ');
+    expect(res.status).toBe(400);
   });
 
-  test('un cuerpo demasiado grande devuelve 413', async () => {
-    const r = await api().post('/api/salud').send({ texto: 'x'.repeat(20000) });
-    expect(r.status).toBe(413);
+  test('un cuerpo demasiado grande responde 413', async () => {
+    const res = await api().post('/api/auth/login').send({ texto: 'x'.repeat(20000) });
+    expect(res.status).toBe(413);
   });
 
-  test('limita las solicitudes generales por IP (rate limiting)', async () => {
-    const limitada = crearApp({ limiteGeneral: 3 });
-    for (let i = 0; i < 3; i++) expect((await request(limitada).get('/api/salud')).status).toBe(200);
-    expect((await request(limitada).get('/api/salud')).status).toBe(429);
+  test('limita las solicitudes generales por ip (rate limit)', async () => {
+    const limited = createApp({ generalLimit: 3 });
+    for (let i = 0; i < 3; i++) expect((await request(limited).get('/api/health')).status).toBe(200);
+    expect((await request(limited).get('/api/health')).status).toBe(429);
   });
 });

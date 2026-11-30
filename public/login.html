@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin Amelia - Entrar</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Skin Amelia</h1>
+    <nav id="nav"></nav>
+  </header>
+
+  <main>
+    <div id="messages"></div>
+
+    <h2>Iniciar sesión</h2>
+    <form id="login-form" class="box">
+      <label>Correo
+        <input type="email" name="email" required maxlength="254">
+      </label>
+      <label>Contraseña
+        <input type="password" name="password" required maxlength="72">
+      </label>
+      <button type="submit" class="primary">Entrar</button>
+    </form>
+
+    <h2>Crear cuenta</h2>
+    <form id="register-form" class="box">
+      <label>Nombre
+        <input type="text" name="name" required minlength="2" maxlength="100">
+      </label>
+      <label>Correo
+        <input type="email" name="email" required maxlength="254">
+      </label>
+      <label>Teléfono (opcional)
+        <input type="tel" name="phone" maxlength="15">
+      </label>
+      <label>Contraseña (mínimo 8 con letra y número)
+        <input type="password" name="password" required minlength="8" maxlength="72">
+      </label>
+      <button type="submit" class="primary">Registrarme</button>
+    </form>
+  </main>
+
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

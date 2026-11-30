@@ -6,47 +6,56 @@ const { resetDb } = require('../src/config/db');
 const app = createApp();
 const api = () => request(app);
 
-const CLIENT = { nombre: 'Ana Prueba', correo: 'ana@example.com', telefono: '4491234567', contrasena: 'Segura123' };
-const ADMIN = { nombre: 'Admin Prueba', correo: 'admin@example.com', contrasena: 'Admin12345' };
-
-const registerClient = (data = CLIENT) => api().post('/api/auth/register').send(data);
-
-async function clientToken(data = CLIENT) {
-  await registerClient(data);
-  const res = await api().post('/api/auth/login').send({ correo: data.correo, contrasena: data.contrasena });
-  return res.body.token;
-}
-
-async function adminToken() {
-  // la administradora no se registra por la api asi que se crea directo en la base
-  const { administrador } = require('../src/models/account.model');
-  administrador.create({
-    nombre: ADMIN.nombre,
-    correo: ADMIN.correo,
-    contrasenaHash: bcrypt.hashSync(ADMIN.contrasena, 4)
-  });
-  const res = await api().post('/api/auth/login').send({ correo: ADMIN.correo, contrasena: ADMIN.contrasena });
-  return res.body.token;
-}
+const CLIENT = { name: 'Ana Prueba', email: 'ana@example.com', phone: '4491234567', password: 'Segura123' };
+const ADMIN = { name: 'Admin Prueba', email: 'admin@example.com', password: 'Admin12345' };
 
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
-// producto valido de ejemplo (necesita una categoria y una marca que existan)
-const validProduct = (idCategoria, idMarca, extra = {}) => ({
-  nombre: 'Limpiador facial suave',
-  precio: 250,
-  ingredientes: 'Agua, glicerina, ácido hialurónico',
-  tipoPielRecomendado: 'seca',
+function registerClient(data = CLIENT) {
+  return api().post('/api/auth/register').send(data);
+}
+
+async function clientToken(data = CLIENT) {
+  await registerClient(data);
+  const res = await api().post('/api/auth/login').send({ email: data.email, password: data.password });
+  return res.body.token;
+}
+
+// los require de aqui estan dentro de las funciones a proposito
+// asi este archivo carga aunque un modulo todavia no este en la rama (por los prs)
+async function adminToken() {
+  const adminModel = require('../src/models/admin.model');
+  adminModel.create({ name: ADMIN.name, email: ADMIN.email, passwordHash: bcrypt.hashSync(ADMIN.password, 4) });
+  const res = await api().post('/api/auth/login').send({ email: ADMIN.email, password: ADMIN.password });
+  return res.body.token;
+}
+
+// crea una categoria y una marca directo en la base y devuelve sus ids
+function baseCatalog() {
+  const categoryModel = require('../src/models/category.model');
+  const brandModel = require('../src/models/brand.model');
+  return { categoryId: categoryModel.create('Limpiadores'), brandId: brandModel.create('Marca Demo') };
+}
+
+// datos validos de un producto. se pueden cambiar con extra
+const validProduct = (categoryId, brandId, extra = {}) => ({
+  name: 'Limpiador facial suave',
+  price: 250,
+  ingredients: 'Agua, glicerina, acido hialuronico',
+  skinTypes: ['seca', 'sensible'],
   stock: 10,
-  idCategoria,
-  idMarca,
+  categoryId,
+  brandId,
   ...extra
 });
 
-// crea una categoria y una marca directo en la base y regresa sus ids
-function baseCatalog() {
-  const { categoria, marca } = require('../src/models/lookup.model');
-  return { idCategoria: categoria.create('Limpiadores'), idMarca: marca.create('Marca Demo') };
+// crea un producto directo en la base (sin pasar por la api)
+function insertProduct(categoryId, brandId, extra = {}) {
+  const productModel = require('../src/models/product.model');
+  return productModel.create(validProduct(categoryId, brandId, extra));
 }
 
-module.exports = { api, app, resetDb, CLIENT, ADMIN, registerClient, clientToken, adminToken, auth, validProduct, baseCatalog };
+module.exports = {
+  api, app, resetDb, CLIENT, ADMIN, auth,
+  registerClient, clientToken, adminToken, baseCatalog, validProduct, insertProduct
+};

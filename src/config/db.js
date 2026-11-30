@@ -3,9 +3,9 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const env = require('./env');
 
-// una sola conexion que se reutiliza en toda la app
 let db = null;
 
+// abre la base una sola vez y crea las tablas si no existen
 function getDb() {
   if (!db) {
     if (env.dbPath !== ':memory:') {
@@ -13,9 +13,7 @@ function getDb() {
     }
     db = new Database(env.dbPath);
     db.pragma('journal_mode = WAL');
-    // sin esto sqlite ignora las llaves foraneas
     db.pragma('foreign_keys = ON');
-    // crea las tablas si todavia no existen
     db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
   }
   return db;
@@ -28,7 +26,7 @@ function closeDb() {
   }
 }
 
-// solo para pruebas: vacia las tablas entre una prueba y otra
+// solo para pruebas. deja las tablas vacias entre un test y otro
 function resetDb() {
   if (!env.isTest) throw new Error('resetDb solo se puede usar en pruebas');
   getDb().exec(`

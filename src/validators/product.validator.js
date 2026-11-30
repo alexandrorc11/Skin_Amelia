@@ -1,38 +1,39 @@
 const { z, text } = require('./common.validator');
 
-// mismos valores que el check de la tabla producto
 const SKIN_TYPES = ['seca', 'grasa', 'mixta', 'normal', 'sensible', 'todas'];
 
+// datos para crear o editar un producto. activo no va aqui porque
+// se cambia con su propia ruta
 const product = z.object({
-  nombre: text(2, 120),
-  precio: z.number().positive().max(1000000),
-  ingredientes: text(2, 2000),
-  tipoPielRecomendado: z.enum(SKIN_TYPES),
+  name: text(2, 120),
+  price: z.number().positive().max(1000000),
+  ingredients: text(2, 2000),
+  skinTypes: z.array(z.enum(SKIN_TYPES)).min(1).max(SKIN_TYPES.length),
   stock: z.number().int().min(0).max(100000).default(0),
-  idCategoria: z.number().int().positive(),
-  idMarca: z.number().int().positive()
+  categoryId: z.number().int().positive(),
+  brandId: z.number().int().positive()
 }).strict();
 
-const productStatus = z.object({ activo: z.boolean() }).strict();
+const productStatus = z.object({ active: z.boolean() }).strict();
 
-const lookupName = z.object({ nombre: text(2, 80) }).strict();
-
-// busqueda: solo letras numeros espacios punto coma apostrofe y guion
+// la busqueda solo acepta letras numeros espacios y unos pocos signos
+// asi rechazamos comodines de like y intentos de inyeccion
 const searchText = z.string().trim().max(100)
   .regex(/^[\p{L}\p{N}\s.,'-]*$/u, 'La búsqueda tiene caracteres no permitidos');
 
-const listQuery = z.object({
+// filtros del catalogo. vienen en la url asi que usamos coerce para pasarlos a numero
+const productFilters = z.object({
   q: searchText.optional(),
-  tipoPiel: z.enum(SKIN_TYPES).optional(),
-  idCategoria: z.coerce.number().int().positive().optional(),
-  idMarca: z.coerce.number().int().positive().optional(),
-  precioMin: z.coerce.number().min(0).optional(),
-  precioMax: z.coerce.number().min(0).optional(),
+  skinType: z.enum(SKIN_TYPES).optional(),
+  categoryId: z.coerce.number().int().positive().optional(),
+  brandId: z.coerce.number().int().positive().optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(12)
-}).refine((d) => d.precioMin === undefined || d.precioMax === undefined || d.precioMin <= d.precioMax, {
-  message: 'precioMin no puede ser mayor que precioMax',
-  path: ['precioMin']
+}).refine((d) => d.minPrice === undefined || d.maxPrice === undefined || d.minPrice <= d.maxPrice, {
+  message: 'El precio mínimo no puede ser mayor que el máximo',
+  path: ['minPrice']
 });
 
-module.exports = { product, productStatus, lookupName, listQuery, SKIN_TYPES };
+module.exports = { product, productStatus, productFilters };

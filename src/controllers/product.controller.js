@@ -1,6 +1,6 @@
 const productService = require('../services/product.service');
 
-// publicos: solo productos activos
+// publico. solo productos activos
 exports.listPublic = (req, res) => {
   res.json(productService.list(req.data.query, { onlyActive: true }));
 };
@@ -9,7 +9,7 @@ exports.getPublic = (req, res) => {
   res.json(productService.getPublic(req.data.params.id));
 };
 
-// administracion: la administradora ve tambien los inactivos
+// administradora. ve tambien los productos dados de baja
 exports.listAdmin = (req, res) => {
   res.json(productService.list(req.data.query, { onlyActive: false }));
 };
@@ -22,6 +22,6 @@ exports.update = (req, res) => {
   res.json(productService.update(req.data.params.id, req.data.body));
 };
 
-exports.setStatus = (req, res) => {
-  res.json(productService.setStatus(req.data.params.id, req.data.body.activo));
+exports.setActive = (req, res) => {
+  res.json(productService.setActive(req.data.params.id, req.data.body.active));
 };

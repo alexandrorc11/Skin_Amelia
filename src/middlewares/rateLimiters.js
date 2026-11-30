@@ -1,25 +1,18 @@
 const rateLimit = require('express-rate-limit');
 
-const WINDOW_MS = 15 * 60 * 1000;
-
-// limite general: frena a quien manda demasiadas solicitudes
-const generalLimiter = (limit) => rateLimit({
-  windowMs: WINDOW_MS,
+// los dos limitadores son iguales y solo cambian el limite y el mensaje
+const create = (limit, message, extra = {}) => rateLimit({
+  windowMs: 15 * 60 * 1000,
   limit,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Demasiadas solicitudes. Intenta más tarde.' }
+  message: { error: message },
+  ...extra
 });
 
-// limite de login: solo cuenta los intentos fallidos (opcion skip successful requests)
-// despues de varios fallos esa ip queda bloqueada un rato (fuerza bruta)
-const loginLimiter = (limit) => rateLimit({
-  windowMs: WINDOW_MS,
-  limit,
-  skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Demasiados intentos fallidos. Intenta más tarde.' }
-});
-
-module.exports = { generalLimiter, loginLimiter };
+module.exports = {
+  generalLimiter: (limit) => create(limit, 'Demasiadas solicitudes. Intenta más tarde'),
+  // en el login solo cuentan los intentos fallidos. asi una persona que entra bien
+  // nunca se queda bloqueada pero quien adivina contrasenas si
+  loginLimiter: (limit) => create(limit, 'Demasiados intentos fallidos. Intenta más tarde', { skipSuccessfulRequests: true })
+};

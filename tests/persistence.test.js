@@ -1,31 +1,28 @@
-// prueba que los datos siguen ahi despues de reiniciar: usa un archivo real y no memoria
+// revisa que los datos sigan despues de reiniciar. usamos un archivo real y no memoria
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skin-amelia-'));
-process.env.DB_PATH = path.join(dir, 'prueba.db');
+process.env.DB_PATH = path.join(dir, 'test.db');
 
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 test('los datos siguen despues de cerrar y volver a abrir la base', () => {
   let db = require('../src/config/db');
-  let { categoria, marca } = require('../src/models/lookup.model');
-  let products = require('../src/models/product.model');
+  let productModel = require('../src/models/product.model');
+  const categoryId = require('../src/models/category.model').create('Serums');
+  const brandId = require('../src/models/brand.model').create('Marca Demo');
 
-  const idCategoria = categoria.create('Serums');
-  const idMarca = marca.create('Marca Demo');
-  const id = products.create({
-    nombre: 'Serum persistente', precio: 400, ingredientes: 'Vitamina C',
-    tipoPielRecomendado: 'mixta', stock: 5, idCategoria, idMarca
+  const id = productModel.create({
+    name: 'Serum persistente', price: 400, ingredients: 'Vitamina C',
+    skinTypes: ['mixta'], stock: 5, categoryId, brandId
   });
-  // cerrar la base simula apagar el servidor
-  db.closeDb();
+  db.closeDb(); // es como apagar el servidor
 
-  // reiniciar los modulos simula prender el servidor otra vez
-  jest.resetModules();
+  jest.resetModules(); // es como prenderlo otra vez
   db = require('../src/config/db');
-  products = require('../src/models/product.model');
-  expect(products.findById(id)).toMatchObject({ nombre: 'Serum persistente', precio: 400, stock: 5 });
+  productModel = require('../src/models/product.model');
+  expect(productModel.findById(id)).toMatchObject({ name: 'Serum persistente', price: 400, stock: 5 });
   db.closeDb();
 });

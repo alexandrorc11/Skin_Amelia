@@ -1,5 +1,5 @@
-// cada ruta de administracion tiene que pedir sesion (401) y rol admin (403)
-const { api, resetDb, clientToken, adminToken, auth } = require('./helpers');
+// tabla de acceso. cada ruta de admin debe pedir sesion (401) y rol admin (403)
+const { api, resetDb, auth, clientToken, adminToken } = require('./helpers');
 
 const ADMIN_ROUTES = [
   ['get', '/api/admin/products'],
@@ -22,15 +22,16 @@ beforeEach(async () => {
 });
 
 describe.each(ADMIN_ROUTES)('%s %s', (method, route) => {
-  test('sin sesion responde 401', async () => {
+  test('sin sesion da 401', async () => {
     expect((await api()[method](route).send({})).status).toBe(401);
   });
 
-  test('con sesion de cliente responde 403', async () => {
+  test('con sesion de cliente da 403', async () => {
     expect((await api()[method](route).set(auth(client)).send({})).status).toBe(403);
   });
 
-  test('con sesion de administradora no la rechazan por permisos', async () => {
+  // con datos vacios va a dar 400 o 404 pero nunca 401 ni 403
+  test('con sesion de admin no la rechazan por permisos', async () => {
     const res = await api()[method](route).set(auth(admin)).send({});
     expect([401, 403]).not.toContain(res.status);
   });

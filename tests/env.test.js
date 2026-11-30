@@ -1,32 +1,30 @@
-// prueba que la app truena solo cuando falta la variable critica (la llave del token)
-const loadEnv = () => {
-  jest.resetModules();
-  return () => require('../src/config/env');
-};
-
+// revisa que la app truene solo cuando falta la variable critica
 describe('variables de entorno', () => {
-  const saved = { ...process.env };
+  const loadEnv = () => {
+    jest.resetModules();
+    return () => require('../src/config/env');
+  };
+
   afterEach(() => {
-    process.env = { ...saved };
+    process.env.JWT_SECRET = 'secreto-solo-para-pruebas-automaticas-0123456789';
+    process.env.NODE_ENV = 'test';
   });
 
-  test('truena si falta JWT_SECRET (variable critica)', () => {
+  test('truena si falta jwt_secret (variable critica)', () => {
     delete process.env.JWT_SECRET;
     expect(loadEnv()).toThrow(/JWT_SECRET/);
   });
 
   test('no truena si faltan las variables que no son criticas', () => {
     delete process.env.PORT;
-    delete process.env.DB_PATH;
+    delete process.env.ADMIN_EMAIL;
     delete process.env.CORS_ORIGINS;
-    delete process.env.ADMIN_CORREO;
-    delete process.env.ADMIN_CONTRASENA;
     const env = loadEnv()();
     expect(env.port).toBe(3000);
     expect(env.corsOrigins).toEqual([]);
   });
 
-  test('en produccion exige una llave de al menos 32 caracteres', () => {
+  test('en produccion truena si la llave es muy corta', () => {
     process.env.NODE_ENV = 'production';
     process.env.JWT_SECRET = 'corta';
     expect(loadEnv()).toThrow(/32/);

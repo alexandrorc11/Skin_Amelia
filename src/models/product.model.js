@@ -1,78 +1,92 @@
 const { getDb } = require('../config/db');
 
-// consulta base: trae el producto junto con el nombre de su categoria y marca
-const BASE = `
-  SELECT p.idProducto, p.nombre, p.precio, p.ingredientes, p.tipoPielRecomendado,
-         p.stock, p.activo,
-         p.fk_idCategoria AS idCategoria, c.nombre AS categoria,
-         p.fk_idMarca AS idMarca, m.nombre AS marca
+// consulta base. trae el producto junto con el nombre de su categoria y marca
+// las columnas del diagrama se renombran a ingles con as
+const BASE_SELECT = `
+  SELECT p.idProducto AS id, p.nombre AS name, p.precio AS price,
+         p.ingredientes AS ingredients, p.tipoPielRecomendado AS skinTypes,
+         p.stock AS stock, p.activo AS active,
+         p.fk_idCategoria AS categoryId, c.nombre AS categoryName,
+         p.fk_idMarca AS brandId, m.nombre AS brandName
   FROM Producto p
   JOIN Categoria c ON c.idCategoria = p.fk_idCategoria
   JOIN Marca m ON m.idMarca = p.fk_idMarca`;
 
-// sqlite guarda activo como 0 o 1 y aqui lo pasamos a true o false
-function toObject(row) {
+// convierte una fila de la base en el objeto que responde la api
+function toProduct(row) {
   if (!row) return undefined;
-  return { ...row, activo: row.activo === 1 };
+  return {
+    id: row.id,
+    name: row.name,
+    price: row.price,
+    ingredients: row.ingredients,
+    skinTypes: row.skinTypes.split(','),
+    stock: row.stock,
+    active: row.active === 1,
+    category: { id: row.categoryId, name: row.categoryName },
+    brand: { id: row.brandId, name: row.brandName }
+  };
 }
-
-// escapa los comodines de like para que el texto del usuario se busque tal cual
-const like = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 module.exports = {
   findById(id) {
-    return toObject(getDb().prepare(`${BASE} WHERE p.idProducto = ?`).get(id));
+    return toProduct(getDb().prepare(`${BASE_SELECT} WHERE p.idProducto = ?`).get(id));
   },
 
-  // todos los filtros usan parametros (?) para evitar inyeccion sql
-  list({ q, tipoPiel, idCategoria, idMarca, precioMin, precioMax, onlyActive, limit, offset }) {
+  // todos los filtros usan ? para que nadie pueda meter sql en la busqueda
+  list({ q, skinType, categoryId, brandId, minPrice, maxPrice, onlyActive, limit, offset }) {
     const conditions = [];
     const params = [];
 
     if (onlyActive) conditions.push('p.activo = 1');
     if (q) {
-      conditions.push("(p.nombre LIKE ? ESCAPE '\\' OR m.nombre LIKE ? ESCAPE '\\' OR c.nombre LIKE ? ESCAPE '\\')");
-      params.push(like(q), like(q), like(q));
+      conditions.push('(p.nombre LIKE ? OR m.nombre LIKE ? OR c.nombre LIKE ?)');
+      params.push(`%${q}%`, `%${q}%`, `%${q}%`);
     }
-    if (tipoPiel) {
-      // un producto para todas las pieles tambien sirve para cualquier tipo
-      conditions.push("(p.tipoPielRecomendado = ? OR p.tipoPielRecomendado = 'todas')");
-      params.push(tipoPiel);
+    if (skinType) {
+      // los productos para todas las pieles tambien salen en cualquier tipo
+      conditions.push("(p.tipoPielRecomendado LIKE ? OR p.tipoPielRecomendado LIKE '%todas%')");
+      params.push(`%${skinType}%`);
     }
-    if (idCategoria) { conditions.push('p.fk_idCategoria = ?'); params.push(idCategoria); }
-    if (idMarca) { conditions.push('p.fk_idMarca = ?'); params.push(idMarca); }
-    if (precioMin !== undefined) { conditions.push('p.precio >= ?'); params.push(precioMin); }
-    if (precioMax !== undefined) { conditions.push('p.precio <= ?'); params.push(precioMax); }
+    if (categoryId) { conditions.push('p.fk_idCategoria = ?'); params.push(categoryId); }
+    if (brandId) { conditions.push('p.fk_idMarca = ?'); params.push(brandId); }
+    if (minPrice !== undefined) { conditions.push('p.precio >= ?'); params.push(minPrice); }
+    if (maxPrice !== undefined) { conditions.push('p.precio <= ?'); params.push(maxPrice); }
 
     const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
     const db = getDb();
-    const { total } = db.prepare(`
-      SELECT COUNT(*) AS total FROM Producto p
-      JOIN Categoria c ON c.idCategoria = p.fk_idCategoria
-      JOIN Marca m ON m.idMarca = p.fk_idMarca${where}`).get(...params);
-    const rows = db.prepare(`${BASE}${where} ORDER BY p.nombre COLLATE NOCASE, p.idProducto LIMIT ? OFFSET ?`)
+
+    // primero el total (para paginar) y despues solo la pagina pedida
+    const { total } = db.prepare(`SELECT COUNT(*) AS total FROM (${BASE_SELECT}${where})`).get(...params);
+    const rows = db
+      .prepare(`${BASE_SELECT}${where} ORDER BY p.nombre COLLATE NOCASE, p.idProducto LIMIT ? OFFSET ?`)
       .all(...params, limit, offset);
 
-    return { items: rows.map(toObject), total };
+    return { items: rows.map(toProduct), total };
   },
 
-  create(d) {
+  create(data) {
     const result = getDb().prepare(`
       INSERT INTO Producto (nombre, precio, ingredientes, tipoPielRecomendado, stock, fk_idCategoria, fk_idMarca)
       VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(d.nombre, d.precio, d.ingredientes, d.tipoPielRecomendado, d.stock, d.idCategoria, d.idMarca);
+      .run(data.name, data.price, data.ingredients, data.skinTypes.join(','), data.stock, data.categoryId, data.brandId);
     return Number(result.lastInsertRowid);
   },
 
-  update(id, d) {
-    return getDb().prepare(`
-      UPDATE Producto SET nombre = ?, precio = ?, ingredientes = ?, tipoPielRecomendado = ?,
-             stock = ?, fk_idCategoria = ?, fk_idMarca = ?
+  // devuelve true si el producto existia y se cambio
+  update(id, data) {
+    const result = getDb().prepare(`
+      UPDATE Producto
+      SET nombre = ?, precio = ?, ingredientes = ?, tipoPielRecomendado = ?, stock = ?,
+          fk_idCategoria = ?, fk_idMarca = ?
       WHERE idProducto = ?`)
-      .run(d.nombre, d.precio, d.ingredientes, d.tipoPielRecomendado, d.stock, d.idCategoria, d.idMarca, id).changes > 0;
+      .run(data.name, data.price, data.ingredients, data.skinTypes.join(','), data.stock, data.categoryId, data.brandId, id);
+    return result.changes > 0;
   },
 
-  setActive(id, activo) {
-    return getDb().prepare('UPDATE Producto SET activo = ? WHERE idProducto = ?').run(activo ? 1 : 0, id).changes > 0;
+  // baja logica. el producto no se borra solo se marca como no activo
+  setActive(id, active) {
+    const result = getDb().prepare('UPDATE Producto SET activo = ? WHERE idProducto = ?').run(active ? 1 : 0, id);
+    return result.changes > 0;
   }
 };

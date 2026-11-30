@@ -4,13 +4,14 @@ function notFound(req, res, next) {
   next(new AppError(404, 'Ruta no encontrada'));
 }
 
-// manejador central de errores
-// los errores esperados responden con su codigo y los demas responden 500 sin dar detalles
+// aqui terminan todos los errores. los nuestros salen con su codigo
+// y los que no esperabamos salen como 500 sin mostrar detalles internos
+// express 5 manda aqui tambien los errores de funciones async
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
   if (err instanceof AppError) {
     const body = { error: err.message };
-    if (err.details) body.detalles = err.details;
+    if (err.details) body.details = err.details;
     return res.status(err.status).json(body);
   }
   if (err.type === 'entity.parse.failed') {
@@ -25,7 +26,6 @@ function errorHandler(err, req, res, next) {
   if (typeof err.code === 'string' && err.code.startsWith('SQLITE_CONSTRAINT')) {
     return res.status(400).json({ error: 'Los datos no cumplen las reglas de la base de datos' });
   }
-  // el detalle real solo se imprime en el servidor y nunca se manda al cliente
   if (process.env.NODE_ENV !== 'test') console.error(err);
   res.status(500).json({ error: 'Error interno del servidor' });
 }

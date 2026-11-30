@@ -7,13 +7,17 @@ const { seedDemo } = require('./config/seed');
 async function main() {
   // abre la base y crea las tablas si no existen
   getDb();
+
+  // crea la administradora inicial si ya llenamos las variables en el .env
   if (await createInitialAdmin()) console.log('Administradora inicial creada');
-  // sirve para demos en hosting sin disco donde la base empieza vacia en cada reinicio
+
+  // carga productos de ejemplo si la base esta vacia y la variable de seed demo es true
   if (env.seedDemo && seedDemo()) console.log('Productos de ejemplo cargados');
-  createApp().listen(env.port, () => console.log(`Skin Amelia escuchando en el puerto ${env.port}`));
+
+  createApp().listen(env.port, () => console.log(`Skin Amelia API escuchando en el puerto ${env.port}`));
 }
 
-main().catch((error) => {
-  console.error(error);
+main().catch((err) => {
+  console.error(err);
   process.exit(1);
 });

@@ -1,6 +1,5 @@
-const { resetDb } = require('./helpers');
+const { api, resetDb } = require('./helpers');
 const { seedDemo } = require('../src/config/seed');
-const { api } = require('./helpers');
 
 beforeEach(() => resetDb());
 

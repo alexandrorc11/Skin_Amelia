@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skin Amelia - Catálogo</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Skin Amelia</h1>
+    <nav id="nav"></nav>
+  </header>
+
+  <main>
+    <!-- filtros del catalogo (hu-03 hu-05 hu-06) -->
+    <!-- los name de los campos son los mismos filtros que acepta la api -->
+    <form id="filters" class="filters">
+      <label>Buscar
+        <input type="text" name="q" maxlength="100" placeholder="nombre o marca">
+      </label>
+      <label>Tipo de piel
+        <select name="skinType">
+          <option value="">Todos</option>
+          <option value="seca">Seca</option>
+          <option value="grasa">Grasa</option>
+          <option value="mixta">Mixta</option>
+          <option value="normal">Normal</option>
+          <option value="sensible">Sensible</option>
+        </select>
+      </label>
+      <label>Categoría
+        <select name="categoryId" id="categoryId"><option value="">Todas</option></select>
+      </label>
+      <label>Marca
+        <select name="brandId" id="brandId"><option value="">Todas</option></select>
+      </label>
+      <label>Precio mínimo
+        <input type="number" name="minPrice" min="0" step="1">
+      </label>
+      <label>Precio máximo
+        <input type="number" name="maxPrice" min="0" step="1">
+      </label>
+      <button type="submit" class="primary">Buscar</button>
+    </form>
+
+    <div id="messages"></div>
+    <div id="products" class="grid"></div>
+
+    <div class="pager">
+      <button id="prev" class="secondary">Anterior</button>
+      <span id="page-info"></span>
+      <button id="next" class="secondary">Siguiente</button>
+    </div>
+  </main>
+
+  <script type="module" src="/js/catalog.js"></script>
+</body>
+</html>

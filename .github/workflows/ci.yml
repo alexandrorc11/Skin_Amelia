@@ -1,4 +1,4 @@
-name: CI
+name: CI-CD
 
 on:
   pull_request:
@@ -7,7 +7,8 @@ on:
     branches: [develop, main]
 
 jobs:
-  pruebas:
+  # 1 pruebas de integracion con jest
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +17,60 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # las pruebas usan sus propias variables falsas (tests/setup-env.js)
       - run: npm run test:cov
+
+  # 2 prueba e2e con playwright en un navegador real
+  e2e:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      # si falla se guardan los resultados para ver que paso
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-resultados
+          path: test-results/
+
+  # 3 despliegue solo cuando se une a main y las pruebas pasaron
+  deploy:
+    needs: [tests, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: pedir el despliegue a render
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::warning::falta el secret RENDER_DEPLOY_HOOK_URL asi que no se pidio el despliegue"
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"
+
+      # en el plan gratis el servicio tarda en despertar asi que se reintenta hasta 5 minutos
+      - name: revisar que la app responde
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::warning::falta el secret APP_URL asi que no se reviso la app"
+            exit 0
+          fi
+          for i in $(seq 1 30); do
+            if curl --fail --silent --show-error "$APP_URL/api/health"; then
+              echo " la app respondio"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "la app no respondio a tiempo"
+          exit 1

@@ -1,0 +1,38 @@
+# blueprint de render: describe el servicio para crearlo con un clic
+# plan free: gratis pero los archivos se borran al reiniciar (la base sqlite tambien)
+# por eso se activa seed demo para que el catalogo no quede vacio
+# plan starter con disco: los datos se conservan. para usarlo cambia plan a starter
+# y quita el simbolo de comentario a las lineas del disco y del db path
+services:
+  - type: web
+    name: skin-amelia
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # el despliegue lo pide github actions con un deploy hook solo cuando las pruebas pasan
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # render genera una llave larga y aleatoria que se queda fija
+      - key: JWT_SECRET
+        generateValue: true
+      # estas dos se escriben a mano en el panel de render (sync false)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO
+        value: "true"
+      # la url publica de la app para cors si el frontend estuviera en otro dominio
+      - key: CORS_ORIGINS
+        sync: false
+    # disk:
+    #   name: datos
+    #   mountPath: /data
+    #   sizeGB: 1
+    # y agrega la variable DB_PATH con el valor /data/skin_amelia.db

@@ -1,14 +1,17 @@
 const authService = require('../services/auth.service');
 
-exports.registro = async (req, res) => {
-  const cliente = await authService.registrarCliente(req.datos.body);
-  res.status(201).json(cliente);
+// el controller solo recibe la peticion y arma la respuesta
+// la logica esta en el service
+
+exports.register = async (req, res) => {
+  const client = await authService.registerClient(req.data.body);
+  res.status(201).json(client);
 };
 
 exports.login = async (req, res) => {
-  res.json(await authService.iniciarSesion(req.datos.body));
+  res.json(await authService.login(req.data.body));
 };
 
-exports.perfil = (req, res) => {
-  res.json(req.usuario);
+exports.profile = (req, res) => {
+  res.json(req.user);
 };

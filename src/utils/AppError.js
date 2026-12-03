@@ -1,9 +1,10 @@
-// Error esperado de la aplicación: lleva el código HTTP que debe responderse.
+// error que nosotros lanzamos a proposito. lleva el codigo http que se debe responder
 class AppError extends Error {
-  constructor(status, mensaje, detalles) {
-    super(mensaje);
+  constructor(status, message, details) {
+    super(message);
     this.status = status;
-    this.detalles = detalles;
+    this.details = details;
   }
 }
+
 module.exports = AppError;

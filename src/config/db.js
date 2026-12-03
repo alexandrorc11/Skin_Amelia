@@ -5,6 +5,7 @@ const env = require('./env');
 
 let db = null;
 
+// abre la base una sola vez y crea las tablas si no existen
 function getDb() {
   if (!db) {
     if (env.dbPath !== ':memory:') {
@@ -25,12 +26,12 @@ function closeDb() {
   }
 }
 
-// Solo para pruebas: deja las tablas vacías entre casos de prueba.
+// solo para pruebas. deja las tablas vacias entre un test y otro
 function resetDb() {
-  if (!env.isTest) throw new Error('resetDb solo puede usarse en pruebas');
+  if (!env.isTest) throw new Error('resetDb solo se puede usar en pruebas');
   getDb().exec(`
-    DELETE FROM producto; DELETE FROM categoria; DELETE FROM marca;
-    DELETE FROM cliente; DELETE FROM administrador;
+    DELETE FROM Producto; DELETE FROM Categoria; DELETE FROM Marca;
+    DELETE FROM Cliente; DELETE FROM Administrador;
     DELETE FROM sqlite_sequence;
   `);
 }

@@ -1,15 +1,15 @@
 const { Router } = require('express');
-const asyncHandler = require('../utils/asyncHandler');
-const validar = require('../middlewares/validar');
-const { autenticar } = require('../middlewares/auth');
-const { limitadorLogin } = require('../middlewares/limitadores');
-const v = require('../validators/auth.validator');
-const ctrl = require('../controllers/auth.controller');
+const validate = require('../middlewares/validate');
+const { authenticate } = require('../middlewares/authenticate');
+const { loginLimiter } = require('../middlewares/rateLimiters');
+const schemas = require('../validators/auth.validator');
+const controller = require('../controllers/auth.controller');
 
-module.exports = ({ limiteLogin }) => {
-  const r = Router();
-  r.post('/registro', validar(v.registro), asyncHandler(ctrl.registro));
-  r.post('/login', limitadorLogin(limiteLogin), validar(v.login), asyncHandler(ctrl.login));
-  r.get('/perfil', autenticar, ctrl.perfil);
-  return r;
+// recibe el limite de login desde la app para poder cambiarlo en los tests
+module.exports = ({ loginLimit }) => {
+  const router = Router();
+  router.post('/register', validate(schemas.register), controller.register);
+  router.post('/login', loginLimiter(loginLimit), validate(schemas.login), controller.login);
+  router.get('/profile', authenticate, controller.profile);
+  return router;
 };

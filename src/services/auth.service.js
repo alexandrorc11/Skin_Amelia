@@ -2,63 +2,59 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
-const { cliente, administrador } = require('../models/cuenta.model');
+const clientModel = require('../models/client.model');
+const adminModel = require('../models/admin.model');
 
-// Hash de relleno: si el correo no existe igual se hace una comparación, para que el
-// tiempo de respuesta no revele si una cuenta existe.
-const HASH_RELLENO = bcrypt.hashSync('relleno-sin-uso-1', env.bcryptRounds);
+// hash falso. si el correo no existe igual hacemos una comparacion
+// asi el tiempo de respuesta es parecido y no se puede adivinar que correos existen
+const DUMMY_HASH = bcrypt.hashSync('contrasena-que-no-se-usa-1', env.bcryptRounds);
 
-const credencialesIncorrectas = () => new AppError(401, 'Correo o contraseña incorrectos');
+// mismo error para correo malo y contrasena mala
+const wrongCredentials = () => new AppError(401, 'Correo o contraseña incorrectos');
 
-async function registrarCliente({ nombre, correo, telefono, password }) {
-  if (cliente.buscarPorCorreo(correo) || administrador.buscarPorCorreo(correo)) {
+async function registerClient({ name, email, phone, password }) {
+  // el correo no se puede repetir ni entre clientes ni con la administradora
+  if (clientModel.findByEmail(email) || adminModel.findByEmail(email)) {
     throw new AppError(409, 'El correo ya está registrado. Inicia sesión.');
   }
   const passwordHash = await bcrypt.hash(password, env.bcryptRounds);
-  const id = cliente.crear({ nombre, correo, telefono, passwordHash });
-  return { id, nombre, correo, telefono: telefono ?? null };
+  const id = clientModel.create({ name, email, phone, passwordHash });
+  return { id, name, email, phone: phone ?? null };
 }
 
-async function iniciarSesion({ correo, password }) {
-  let rol = 'cliente';
-  let modelo = cliente;
-  let cuenta = cliente.buscarPorCorreo(correo);
-  if (!cuenta) {
-    rol = 'admin';
-    modelo = administrador;
-    cuenta = administrador.buscarPorCorreo(correo);
+async function login({ email, password }) {
+  // primero buscamos entre clientes y si no esta buscamos entre administradoras
+  let role = 'client';
+  let account = clientModel.findByEmail(email);
+  if (!account) {
+    role = 'admin';
+    account = adminModel.findByEmail(email);
   }
-  if (!cuenta) {
-    await bcrypt.compare(password, HASH_RELLENO);
-    throw credencialesIncorrectas();
-  }
-
-  if (cuenta.bloqueado_hasta && cuenta.bloqueado_hasta > Date.now()) {
-    throw new AppError(429, 'Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intenta más tarde.');
+  if (!account) {
+    await bcrypt.compare(password, DUMMY_HASH);
+    throw wrongCredentials();
   }
 
-  const correcta = await bcrypt.compare(password, cuenta.password_hash);
-  if (!correcta) {
-    modelo.registrarFallo(cuenta.id, env.maxIntentosLogin, env.minutosBloqueo * 60 * 1000);
-    throw credencialesIncorrectas();
-  }
+  const isCorrect = await bcrypt.compare(password, account.passwordHash);
+  if (!isCorrect) throw wrongCredentials();
 
-  modelo.reiniciarFallos(cuenta.id);
-  const token = jwt.sign({ rol }, env.jwtSecret, {
+  // el token lleva el rol y el id de la cuenta (subject) y se vence solo
+  const token = jwt.sign({ role }, env.jwtSecret, {
     algorithm: 'HS256',
-    subject: String(cuenta.id),
+    subject: String(account.id),
     expiresIn: env.jwtExpiresIn
   });
-  return { token, rol, usuario: { id: cuenta.id, nombre: cuenta.nombre, correo: cuenta.correo } };
+  return { token, role, user: { id: account.id, name: account.name, email: account.email } };
 }
 
-// Crea la administradora inicial a partir de variables de entorno (sin secretos en el código).
-async function crearAdminInicial() {
+// crea la administradora inicial con las variables de entorno
+// asi no hay contrasenas escritas en el codigo
+async function createInitialAdmin() {
   if (!env.adminEmail || !env.adminPassword) return false;
-  if (administrador.buscarPorCorreo(env.adminEmail)) return false;
+  if (adminModel.findByEmail(env.adminEmail)) return false;
   const passwordHash = await bcrypt.hash(env.adminPassword, env.bcryptRounds);
-  administrador.crear({ nombre: env.adminNombre, correo: env.adminEmail, passwordHash });
+  adminModel.create({ name: env.adminName, email: env.adminEmail, passwordHash });
   return true;
 }
 
-module.exports = { registrarCliente, iniciarSesion, crearAdminInicial };
+module.exports = { registerClient, login, createInitialAdmin };

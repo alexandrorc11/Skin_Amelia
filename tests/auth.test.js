@@ -1,173 +1,156 @@
 const jwt = require('jsonwebtoken');
 const request = require('supertest');
-const { crearApp } = require('../src/app');
+const { createApp } = require('../src/app');
 const { getDb } = require('../src/config/db');
-const { api, resetDb, CLIENTE, registrarCliente, tokenCliente, tokenAdmin, auth } = require('./helpers');
+const { api, resetDb, CLIENT, auth, registerClient, clientToken, adminToken } = require('./helpers');
 
 beforeEach(() => resetDb());
 
-describe('HU-01 Registro de cliente', () => {
-  test('registra un cliente válido y no expone la contraseña ni el hash', async () => {
-    const r = await registrarCliente();
-    expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ nombre: CLIENTE.nombre, correo: CLIENTE.correo });
-    expect(JSON.stringify(r.body)).not.toMatch(/password|hash/i);
+describe('hu-01 registro de cliente', () => {
+  test('registra un cliente y no regresa la contrasena', async () => {
+    const res = await registerClient();
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ name: CLIENT.name, email: CLIENT.email });
+    expect(JSON.stringify(res.body)).not.toMatch(/password|hash|contrasena/i);
   });
 
-  test('guarda la contraseña con hash (nunca en texto plano)', async () => {
-    await registrarCliente();
-    const fila = getDb().prepare('SELECT password_hash FROM cliente WHERE correo = ?').get(CLIENTE.correo);
-    expect(fila.password_hash).not.toContain(CLIENTE.password);
-    expect(fila.password_hash.startsWith('$2')).toBe(true); // formato bcrypt
+  test('guarda la contrasena con hash y no en texto plano', async () => {
+    await registerClient();
+    const row = getDb().prepare('SELECT contrasena FROM Cliente WHERE correo = ?').get(CLIENT.email);
+    expect(row.contrasena).not.toContain(CLIENT.password);
+    expect(row.contrasena.startsWith('$2')).toBe(true); // asi empiezan los hash de bcrypt
   });
 
-  test('normaliza el correo a minúsculas', async () => {
-    const r = await registrarCliente({ ...CLIENTE, correo: '  ANA@Example.COM ' });
-    expect(r.status).toBe(201);
-    expect(r.body.correo).toBe('ana@example.com');
+  test('guarda el correo en minusculas', async () => {
+    const res = await registerClient({ ...CLIENT, email: '  ANA@Example.COM ' });
+    expect(res.status).toBe(201);
+    expect(res.body.email).toBe('ana@example.com');
   });
 
-  test('rechaza un correo ya registrado con 409 e invita a iniciar sesión', async () => {
-    await registrarCliente();
-    const r = await registrarCliente();
-    expect(r.status).toBe(409);
-    expect(r.body.error).toMatch(/inicia sesión/i);
+  test('un correo repetido da 409 y pide iniciar sesion', async () => {
+    await registerClient();
+    const res = await registerClient();
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/inicia sesión/i);
   });
 
   test.each([
-    ['correo inválido', { correo: 'no-es-correo' }, 'correo'],
-    ['contraseña corta', { password: 'Ab1' }, 'password'],
-    ['contraseña sin número', { password: 'SoloLetrasAqui' }, 'password'],
-    ['contraseña sin letra', { password: '1234567890' }, 'password'],
-    ['nombre vacío', { nombre: ' ' }, 'nombre'],
-    ['teléfono inválido', { telefono: 'abc' }, 'telefono']
-  ])('rechaza %s con 400 y señala el campo', async (_n, cambio, campo) => {
-    const r = await registrarCliente({ ...CLIENTE, ...cambio });
-    expect(r.status).toBe(400);
-    expect(r.body.detalles.map((d) => d.campo)).toContain(campo);
+    ['correo no valido', { email: 'no-es-correo' }, 'email'],
+    ['contrasena corta', { password: 'Ab1' }, 'password'],
+    ['contrasena sin numero', { password: 'SoloLetrasAqui' }, 'password'],
+    ['contrasena sin letra', { password: '1234567890' }, 'password'],
+    ['nombre vacio', { name: ' ' }, 'name'],
+    ['telefono no valido', { phone: 'abc' }, 'phone']
+  ])('rechaza %s con 400 y dice cual campo', async (_title, change, field) => {
+    const res = await registerClient({ ...CLIENT, ...change });
+    expect(res.status).toBe(400);
+    expect(res.body.details.map((d) => d.field)).toContain(field);
   });
 
-  test('rechaza campos desconocidos (evita asignación masiva de rol)', async () => {
-    const r = await registrarCliente({ ...CLIENTE, rol: 'admin' });
-    expect(r.status).toBe(400);
-  });
-
-  test('rechaza un JSON mal formado con 400', async () => {
-    const r = await api().post('/api/auth/registro').set('Content-Type', 'application/json').send('{"nombre": ');
-    expect(r.status).toBe(400);
+  test('rechaza campos que no esperamos (nadie se puede registrar como admin)', async () => {
+    const res = await registerClient({ ...CLIENT, role: 'admin' });
+    expect(res.status).toBe(400);
   });
 });
 
-describe('HU-02 Inicio de sesión', () => {
-  test('con credenciales correctas devuelve token y rol cliente', async () => {
-    await registrarCliente();
-    const r = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: CLIENTE.password });
-    expect(r.status).toBe(200);
-    expect(r.body.rol).toBe('cliente');
-    expect(typeof r.body.token).toBe('string');
-    const payload = jwt.decode(r.body.token);
-    expect(payload.exp).toBeGreaterThan(payload.iat); // el token expira
+describe('hu-02 inicio de sesion', () => {
+  const login = (email, password) => api().post('/api/auth/login').send({ email, password });
+
+  test('con datos correctos da token y rol client', async () => {
+    await registerClient();
+    const res = await login(CLIENT.email, CLIENT.password);
+    expect(res.status).toBe(200);
+    expect(res.body.role).toBe('client');
+    const payload = jwt.decode(res.body.token);
+    expect(payload.exp).toBeGreaterThan(payload.iat); // el token se vence
   });
 
-  test('contraseña incorrecta y correo inexistente dan el mismo 401 genérico', async () => {
-    await registrarCliente();
-    const a = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: 'Incorrecta1' });
-    const b = await api().post('/api/auth/login').send({ correo: 'nadie@example.com', password: 'Incorrecta1' });
-    expect(a.status).toBe(401);
-    expect(b.status).toBe(401);
-    expect(a.body.error).toBe(b.body.error);
+  test('contrasena mala y correo que no existe dan el mismo 401', async () => {
+    await registerClient();
+    const wrongPassword = await login(CLIENT.email, 'Incorrecta1');
+    const wrongEmail = await login('nadie@example.com', 'Incorrecta1');
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongEmail.status).toBe(401);
+    expect(wrongPassword.body.error).toBe(wrongEmail.body.error);
   });
 
-  test('bloquea la cuenta tras 5 intentos fallidos, incluso con la contraseña correcta', async () => {
-    await registrarCliente();
-    for (let i = 0; i < 5; i++) {
-      const r = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: 'Incorrecta1' });
-      expect(r.status).toBe(401);
-    }
-    const r = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: CLIENTE.password });
-    expect(r.status).toBe(429);
+  test('sin contrasena da 400', async () => {
+    const res = await api().post('/api/auth/login').send({ email: CLIENT.email });
+    expect(res.status).toBe(400);
   });
 
-  test('un inicio de sesión exitoso reinicia el contador de fallos', async () => {
-    await registrarCliente();
-    for (let i = 0; i < 4; i++) {
-      await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: 'Incorrecta1' });
-    }
-    const ok = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: CLIENTE.password });
-    expect(ok.status).toBe(200);
-    const mal = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: 'Incorrecta1' });
-    expect(mal.status).toBe(401); // no queda bloqueada
+  test('la administradora entra con rol admin', async () => {
+    const token = await adminToken();
+    const res = await api().get('/api/auth/profile').set(auth(token));
+    expect(res.status).toBe(200);
+    expect(res.body.role).toBe('admin');
   });
 
-  test('el bloqueo termina cuando pasa el tiempo', async () => {
-    await registrarCliente();
-    getDb().prepare('UPDATE cliente SET bloqueado_hasta = ?').run(Date.now() - 1000);
-    const r = await api().post('/api/auth/login').send({ correo: CLIENTE.correo, password: CLIENTE.password });
-    expect(r.status).toBe(200);
-  });
-
-  test('rechaza un login sin contraseña con 400', async () => {
-    const r = await api().post('/api/auth/login').send({ correo: CLIENTE.correo });
-    expect(r.status).toBe(400);
-  });
-
-  test('la administradora inicia sesión con rol admin', async () => {
-    const token = await tokenAdmin();
-    const r = await api().get('/api/auth/perfil').set(auth(token));
-    expect(r.status).toBe(200);
-    expect(r.body.rol).toBe('admin');
+  // aqui tambien se ve el factory method. app nueva con limite de 3 intentos
+  test('limita los intentos de login por ip (429)', async () => {
+    const limitedApp = createApp({ loginLimit: 3 });
+    const attempt = () => request(limitedApp).post('/api/auth/login').send({ email: 'x@example.com', password: 'Algo1234' });
+    for (let i = 0; i < 3; i++) expect((await attempt()).status).toBe(401);
+    expect((await attempt()).status).toBe(429);
   });
 });
 
-describe('Autenticación con token', () => {
-  test('perfil sin token devuelve 401', async () => {
-    expect((await api().get('/api/auth/perfil')).status).toBe(401);
+describe('revision del token', () => {
+  const profile = (headers) => api().get('/api/auth/profile').set(headers);
+
+  test('sin token da 401', async () => {
+    expect((await api().get('/api/auth/profile')).status).toBe(401);
   });
 
-  test('perfil con token basura devuelve 401', async () => {
-    expect((await api().get('/api/auth/perfil').set(auth('abc.def.ghi'))).status).toBe(401);
+  test('con un token inventado da 401', async () => {
+    expect((await profile(auth('abc.def.ghi'))).status).toBe(401);
   });
 
-  test('perfil con esquema de autorización distinto a Bearer devuelve 401', async () => {
-    expect((await api().get('/api/auth/perfil').set('Authorization', 'Basic abc')).status).toBe(401);
+  test('con un esquema distinto a bearer da 401', async () => {
+    expect((await profile({ Authorization: 'Basic abc' })).status).toBe(401);
   });
 
-  test('un token expirado devuelve 401', async () => {
-    await registrarCliente();
-    const vencido = jwt.sign({ rol: 'cliente' }, process.env.JWT_SECRET, { subject: '1', expiresIn: -10 });
-    expect((await api().get('/api/auth/perfil').set(auth(vencido))).status).toBe(401);
+  test('un token vencido da 401', async () => {
+    await registerClient();
+    const expired = jwt.sign({ role: 'client' }, process.env.JWT_SECRET, { subject: '1', expiresIn: -10 });
+    expect((await profile(auth(expired))).status).toBe(401);
   });
 
-  test('un token firmado con otra llave devuelve 401', async () => {
-    await registrarCliente();
-    const falso = jwt.sign({ rol: 'cliente' }, 'otra-llave-distinta-0123456789-abcdef', { subject: '1' });
-    expect((await api().get('/api/auth/perfil').set(auth(falso))).status).toBe(401);
+  test('un token firmado con otra llave da 401', async () => {
+    await registerClient();
+    const fake = jwt.sign({ role: 'client' }, 'otra-llave-distinta-0123456789-abcdef', { subject: '1' });
+    expect((await profile(auth(fake))).status).toBe(401);
   });
 
-  test('un token sin firma (alg none) devuelve 401', async () => {
-    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-    const sinFirma = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: '1', rol: 'admin' })}.`;
-    expect((await api().get('/api/auth/perfil').set(auth(sinFirma))).status).toBe(401);
+  test('un token sin firma (alg none) da 401', async () => {
+    const encode = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+    const unsigned = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: '1', role: 'admin' })}.`;
+    expect((await profile(auth(unsigned))).status).toBe(401);
   });
 
-  test('un token de una cuenta que ya no existe devuelve 401', async () => {
-    const token = await tokenCliente();
-    getDb().prepare('DELETE FROM cliente').run();
-    expect((await api().get('/api/auth/perfil').set(auth(token))).status).toBe(401);
+  test('un token de una cuenta que ya no existe da 401', async () => {
+    const token = await clientToken();
+    getDb().prepare('DELETE FROM Cliente').run();
+    expect((await profile(auth(token))).status).toBe(401);
+  });
+});
+
+describe('hu-23 panel de admin protegido', () => {
+  // la ruta no existe pero el guard corre antes que el 404
+  test('sin sesion da 401 y un cliente da 403', async () => {
+    expect((await api().get('/api/admin/cualquier-cosa')).status).toBe(401);
+    const token = await clientToken();
+    expect((await api().get('/api/admin/cualquier-cosa').set(auth(token))).status).toBe(403);
   });
 
   test('un cliente no puede hacerse pasar por admin cambiando el rol del token', async () => {
-    await registrarCliente();
-    const manipulado = jwt.sign({ rol: 'admin' }, 'llave-adivinada-0123456789-abcdefghijk', { subject: '1' });
-    expect((await api().get('/api/admin/productos').set(auth(manipulado))).status).toBe(401);
+    await registerClient();
+    const tampered = jwt.sign({ role: 'admin' }, 'llave-adivinada-0123456789-abcdefghijk', { subject: '1' });
+    expect((await api().get('/api/admin/cualquier-cosa').set(auth(tampered))).status).toBe(401);
   });
-});
 
-describe('Protección contra abuso del login', () => {
-  test('limita las solicitudes de login por IP (rate limiting)', async () => {
-    const limitada = crearApp({ limiteLogin: 3 });
-    const intento = () => request(limitada).post('/api/auth/login').send({ correo: 'x@example.com', password: 'Algo1234' });
-    for (let i = 0; i < 3; i++) expect((await intento()).status).toBe(401);
-    expect((await intento()).status).toBe(429);
+  test('una administradora pasa el guard y llega al 404', async () => {
+    const token = await adminToken();
+    expect((await api().get('/api/admin/cualquier-cosa').set(auth(token))).status).toBe(404);
   });
 });

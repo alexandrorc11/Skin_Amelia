@@ -1,56 +1,61 @@
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
-const { crearApp } = require('../src/app');
+const { createApp } = require('../src/app');
 const { resetDb } = require('../src/config/db');
 
-const app = crearApp();
+const app = createApp();
 const api = () => request(app);
 
-const CLIENTE = { nombre: 'Ana Prueba', correo: 'ana@example.com', telefono: '4491234567', password: 'Segura123' };
-const ADMIN = { nombre: 'Admin Prueba', correo: 'admin@example.com', password: 'Admin12345' };
-
-async function registrarCliente(datos = CLIENTE) {
-  return api().post('/api/auth/registro').send(datos);
-}
-
-async function tokenCliente(datos = CLIENTE) {
-  await registrarCliente(datos);
-  const r = await api().post('/api/auth/login').send({ correo: datos.correo, password: datos.password });
-  return r.body.token;
-}
-
-async function tokenAdmin() {
-  const { administrador } = require('../src/models/cuenta.model'); // se carga aquí: pertenece al módulo de cuentas
-  administrador.crear({
-    nombre: ADMIN.nombre,
-    correo: ADMIN.correo,
-    passwordHash: bcrypt.hashSync(ADMIN.password, 4)
-  });
-  const r = await api().post('/api/auth/login').send({ correo: ADMIN.correo, password: ADMIN.password });
-  return r.body.token;
-}
+const CLIENT = { name: 'Ana Prueba', email: 'ana@example.com', phone: '4491234567', password: 'Segura123' };
+const ADMIN = { name: 'Admin Prueba', email: 'admin@example.com', password: 'Admin12345' };
 
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
-// Producto válido de ejemplo (necesita una categoría y marca existentes)
-const productoValido = (idCategoria, idMarca, extra = {}) => ({
-  nombre: 'Limpiador facial suave',
-  precio: 250,
-  ingredientes: 'Agua, glicerina, ácido hialurónico',
-  tiposPiel: ['seca', 'sensible'],
-  beneficios: 'Hidratación, limpieza suave',
-  modoUso: 'Aplicar sobre rostro húmedo y enjuagar.',
+function registerClient(data = CLIENT) {
+  return api().post('/api/auth/register').send(data);
+}
+
+async function clientToken(data = CLIENT) {
+  await registerClient(data);
+  const res = await api().post('/api/auth/login').send({ email: data.email, password: data.password });
+  return res.body.token;
+}
+
+// los require de aqui estan dentro de las funciones a proposito
+// asi este archivo carga aunque un modulo todavia no este en la rama (por los prs)
+async function adminToken() {
+  const adminModel = require('../src/models/admin.model');
+  adminModel.create({ name: ADMIN.name, email: ADMIN.email, passwordHash: bcrypt.hashSync(ADMIN.password, 4) });
+  const res = await api().post('/api/auth/login').send({ email: ADMIN.email, password: ADMIN.password });
+  return res.body.token;
+}
+
+// crea una categoria y una marca directo en la base y devuelve sus ids
+function baseCatalog() {
+  const categoryModel = require('../src/models/category.model');
+  const brandModel = require('../src/models/brand.model');
+  return { categoryId: categoryModel.create('Limpiadores'), brandId: brandModel.create('Marca Demo') };
+}
+
+// datos validos de un producto. se pueden cambiar con extra
+const validProduct = (categoryId, brandId, extra = {}) => ({
+  name: 'Limpiador facial suave',
+  price: 250,
+  ingredients: 'Agua, glicerina, acido hialuronico',
+  skinTypes: ['seca', 'sensible'],
   stock: 10,
-  stockMinimo: 2,
-  idCategoria,
-  idMarca,
+  categoryId,
+  brandId,
   ...extra
 });
 
-// Crea una categoría y una marca directamente en la base y devuelve sus ids
-function catalogoBase() {
-  const { categoria, marca } = require('../src/models/nombreUnico.model');
-  return { idCategoria: categoria.crear('Limpiadores'), idMarca: marca.crear('Marca Demo') };
+// crea un producto directo en la base (sin pasar por la api)
+function insertProduct(categoryId, brandId, extra = {}) {
+  const productModel = require('../src/models/product.model');
+  return productModel.create(validProduct(categoryId, brandId, extra));
 }
 
-module.exports = { api, app, resetDb, CLIENTE, ADMIN, registrarCliente, tokenCliente, tokenAdmin, auth, productoValido, catalogoBase };
+module.exports = {
+  api, app, resetDb, CLIENT, ADMIN, auth,
+  registerClient, clientToken, adminToken, baseCatalog, validProduct, insertProduct
+};

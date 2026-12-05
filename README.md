@@ -5,7 +5,7 @@ Tienda en línea de skincare. La app es **un solo servidor Node**: la API vive e
 - **Sprint 2 (corregido):** registro e inicio de sesión, catálogo con búsqueda y filtros, y administración de productos, categorías y marcas.
 - **Sprint 3:** frontend vanilla integrado, prueba E2E inicial (Playwright), despliegue en Render, infraestructura documentada y CI/CD con GitHub Actions.
 
-**URL desplegada:** `https://__PEGAR_AQUI_LA_URL__.onrender.com` (se llena después del primer despliegue, ver `docs/INFRAESTRUCTURA.md`)
+**URL desplegada:** `https://skin-amelia.onrender.com` (detalles en `docs/INFRAESTRUCTURA.md`)
 
 ## Requisitos
 - Node.js 20 o más nuevo

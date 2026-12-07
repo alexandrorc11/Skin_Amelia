@@ -4,7 +4,7 @@
 Skin Amelia es **un solo servicio Node**: sirve la API (`/api/...`) y el frontend vanilla (carpeta `public/`).
 La base de datos es un archivo SQLite dentro del mismo servicio. No hay servidor de base de datos aparte.
 
-**URL desplegada:** `https://__PEGAR_AQUI_LA_URL__.onrender.com`  (se llena después del paso 4)
+**URL desplegada:** `https://skin-amelia.onrender.com`
 
 ## 2. Componentes
 ```mermaid

@@ -5,6 +5,7 @@ const { getDb } = require('../config/db');
 const BASE_SELECT = `
   SELECT p.idProducto AS id, p.nombre AS name, p.precio AS price,
          p.ingredientes AS ingredients, p.tipoPielRecomendado AS skinTypes,
+         p.modoUso AS usage, p.beneficios AS benefits,
          p.stock AS stock, p.activo AS active,
          p.fk_idCategoria AS categoryId, c.nombre AS categoryName,
          p.fk_idMarca AS brandId, m.nombre AS brandName
@@ -21,6 +22,8 @@ function toProduct(row) {
     price: row.price,
     ingredients: row.ingredients,
     skinTypes: row.skinTypes.split(','),
+    usage: row.usage,
+    benefits: row.benefits.split(','),
     stock: row.stock,
     active: row.active === 1,
     category: { id: row.categoryId, name: row.categoryName },
@@ -34,7 +37,7 @@ module.exports = {
   },
 
   // todos los filtros usan ? para que nadie pueda meter sql en la busqueda
-  list({ q, skinType, categoryId, brandId, minPrice, maxPrice, onlyActive, limit, offset }) {
+  list({ q, skinType, benefit, categoryId, brandId, minPrice, maxPrice, onlyActive, limit, offset }) {
     const conditions = [];
     const params = [];
 
@@ -47,6 +50,12 @@ module.exports = {
       // los productos para todas las pieles tambien salen en cualquier tipo
       conditions.push("(p.tipoPielRecomendado LIKE ? OR p.tipoPielRecomendado LIKE '%todas%')");
       params.push(`%${skinType}%`);
+    }
+    if (benefit) {
+      // los beneficios se guardan separados por coma. se agregan comas a los lados
+      // para que un beneficio no coincida con parte de otro
+      conditions.push("(',' || p.beneficios || ',') LIKE ?");
+      params.push(`%,${benefit},%`);
     }
     if (categoryId) { conditions.push('p.fk_idCategoria = ?'); params.push(categoryId); }
     if (brandId) { conditions.push('p.fk_idMarca = ?'); params.push(brandId); }
@@ -67,9 +76,10 @@ module.exports = {
 
   create(data) {
     const result = getDb().prepare(`
-      INSERT INTO Producto (nombre, precio, ingredientes, tipoPielRecomendado, stock, fk_idCategoria, fk_idMarca)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(data.name, data.price, data.ingredients, data.skinTypes.join(','), data.stock, data.categoryId, data.brandId);
+      INSERT INTO Producto (nombre, precio, ingredientes, tipoPielRecomendado, modoUso, beneficios, stock, fk_idCategoria, fk_idMarca)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(data.name, data.price, data.ingredients, data.skinTypes.join(','), data.usage, data.benefits.join(','),
+        data.stock, data.categoryId, data.brandId);
     return Number(result.lastInsertRowid);
   },
 
@@ -77,10 +87,11 @@ module.exports = {
   update(id, data) {
     const result = getDb().prepare(`
       UPDATE Producto
-      SET nombre = ?, precio = ?, ingredientes = ?, tipoPielRecomendado = ?, stock = ?,
-          fk_idCategoria = ?, fk_idMarca = ?
+      SET nombre = ?, precio = ?, ingredientes = ?, tipoPielRecomendado = ?, modoUso = ?, beneficios = ?,
+          stock = ?, fk_idCategoria = ?, fk_idMarca = ?
       WHERE idProducto = ?`)
-      .run(data.name, data.price, data.ingredients, data.skinTypes.join(','), data.stock, data.categoryId, data.brandId, id);
+      .run(data.name, data.price, data.ingredients, data.skinTypes.join(','), data.usage, data.benefits.join(','),
+        data.stock, data.categoryId, data.brandId, id);
     return result.changes > 0;
   },
 

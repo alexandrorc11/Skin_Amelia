@@ -16,7 +16,7 @@ test('los datos siguen despues de cerrar y volver a abrir la base', () => {
 
   const id = productModel.create({
     name: 'Serum persistente', price: 400, ingredients: 'Vitamina C',
-    skinTypes: ['mixta'], stock: 5, categoryId, brandId
+    skinTypes: ['mixta'], usage: 'Aplicar de noche', benefits: ['antimanchas'], stock: 5, categoryId, brandId
   });
   db.closeDb(); // es como apagar el servidor
 

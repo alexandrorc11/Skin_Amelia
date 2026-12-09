@@ -10,7 +10,8 @@ const password = z.string()
 const register = z.object({
   name: text(2, 100),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  phone: z.string().trim().regex(/^[0-9+\-\s]{7,15}$/, 'Teléfono no válido').optional(),
+  // el telefono es obligatorio porque en el diccionario de datos no acepta nulos
+  phone: z.string().trim().regex(/^[0-9+\-\s]{7,15}$/, 'Teléfono no válido'),
   password
 }).strict();
 

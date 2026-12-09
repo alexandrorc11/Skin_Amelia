@@ -2,7 +2,7 @@ name: CI-CD
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, 'release/**']
   push:
     branches: [develop, main]
 
@@ -17,12 +17,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # revisa que las librerias que van a produccion no tengan fallas graves conocidas
+      - run: npm audit --omit=dev --audit-level=high
       # las pruebas usan sus propias variables falsas (tests/setup-env.js)
+      # si la cobertura baja de 90% este paso falla (jest.config.js)
       - run: npm run test:cov
 
   # 2 prueba e2e con playwright en un navegador real
+  # en los pr hacia release/** solo corre jest porque el frontend se arma en varios pr
+  # la e2e corre en los push y en el pr de release/final hacia main
   e2e:
     needs: tests
+    if: ${{ !startsWith(github.base_ref, 'release/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

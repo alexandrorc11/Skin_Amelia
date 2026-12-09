@@ -34,4 +34,10 @@ function adminOnly(req, res, next) {
   next(new AppError(403, 'No tienes permiso para hacer esto'));
 }
 
-module.exports = { authenticate, adminOnly };
+// deja pasar solo a clientes. la administradora no tiene carrito ni pedidos
+function clientOnly(req, res, next) {
+  if (req.user && req.user.role === 'client') return next();
+  next(new AppError(403, 'Esta acción es solo para clientes'));
+}
+
+module.exports = { authenticate, adminOnly, clientOnly };

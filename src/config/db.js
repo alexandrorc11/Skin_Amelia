@@ -29,7 +29,10 @@ function closeDb() {
 // solo para pruebas. deja las tablas vacias entre un test y otro
 function resetDb() {
   if (!env.isTest) throw new Error('resetDb solo se puede usar en pruebas');
+  // primero las tablas hijas y despues las que tienen llaves que otras usan
   getDb().exec(`
+    DELETE FROM Resena; DELETE FROM Pago; DELETE FROM DetallePedido; DELETE FROM Pedido;
+    DELETE FROM DetalleCarrito; DELETE FROM Carrito;
     DELETE FROM Producto; DELETE FROM Categoria; DELETE FROM Marca;
     DELETE FROM Cliente; DELETE FROM Administrador;
     DELETE FROM sqlite_sequence;

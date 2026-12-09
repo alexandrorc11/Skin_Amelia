@@ -1,7 +1,15 @@
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const { createApp } = require('../src/app');
-const { resetDb } = require('../src/config/db');
+const db = require('../src/config/db');
+const authService = require('../src/services/auth.service');
+
+// borra la base y tambien los bloqueos de cuenta que se guardan en memoria
+// el if es porque el bloqueo llega en el pr 6 y este archivo llega antes (pr 1)
+const resetDb = () => {
+  db.resetDb();
+  if (authService.resetLocks) authService.resetLocks();
+};
 
 const app = createApp();
 const api = () => request(app);
@@ -43,6 +51,8 @@ const validProduct = (categoryId, brandId, extra = {}) => ({
   price: 250,
   ingredients: 'Agua, glicerina, acido hialuronico',
   skinTypes: ['seca', 'sensible'],
+  usage: 'Aplicar sobre el rostro humedo y enjuagar',
+  benefits: ['limpieza', 'hidratacion'],
   stock: 10,
   categoryId,
   brandId,
@@ -55,7 +65,26 @@ function insertProduct(categoryId, brandId, extra = {}) {
   return productModel.create(validProduct(categoryId, brandId, extra));
 }
 
+// segunda cliente para probar que nadie ve lo de otra persona
+const OTHER_CLIENT = { name: 'Bety Prueba', email: 'bety@example.com', phone: '4497654321', password: 'Segura456' };
+
+// tarjetas de prueba de la pasarela simulada y datos de un checkout valido
+const CARDS = { approved: '4242 4242 4242 4242', rejected: '4000 0000 0000 0002' };
+const checkoutData = (extra = {}) => ({
+  address: 'Av. Universidad 940, Aguascalientes',
+  cardHolder: 'Ana Prueba',
+  cardNumber: CARDS.approved,
+  ...extra
+});
+
+// agrega un producto al carrito y paga. devuelve la respuesta del checkout
+async function buy(token, productId, quantity = 1) {
+  await api().post('/api/cart/items').set(auth(token)).send({ productId, quantity });
+  return api().post('/api/orders').set(auth(token)).send(checkoutData());
+}
+
 module.exports = {
-  api, app, resetDb, CLIENT, ADMIN, auth,
-  registerClient, clientToken, adminToken, baseCatalog, validProduct, insertProduct
+  api, app, resetDb, CLIENT, OTHER_CLIENT, ADMIN, CARDS, auth,
+  registerClient, clientToken, adminToken, baseCatalog, validProduct, insertProduct,
+  checkoutData, buy
 };

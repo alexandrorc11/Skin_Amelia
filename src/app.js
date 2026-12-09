@@ -40,6 +40,10 @@ function createApp(options = {}) {
   app.use('/api', require('./routes/categories.routes'));
   app.use('/api', require('./routes/brands.routes'));
 
+  // carrito y pedidos del cliente (piden sesion de cliente)
+  app.use('/api/cart', require('./routes/cart.routes'));
+  app.use('/api/orders', require('./routes/orders.routes'));
+
   app.use(notFound);
   app.use(errorHandler);
   return app;

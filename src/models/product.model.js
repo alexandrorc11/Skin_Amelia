@@ -1,19 +1,22 @@
 const { getDb } = require('../config/db');
 
-// consulta base. trae el producto junto con el nombre de su categoria y marca
-// las columnas del diagrama se renombran a ingles con as
+// esta es la consulta base y trae el producto junto con el nombre de su categoria y su marca
+// las columnas del diagrama se cambian a ingles con as
+// rating es el promedio de las resenas con un decimal (hu-13)
 const BASE_SELECT = `
   SELECT p.idProducto AS id, p.nombre AS name, p.precio AS price,
          p.ingredientes AS ingredients, p.tipoPielRecomendado AS skinTypes,
          p.modoUso AS usage, p.beneficios AS benefits,
          p.stock AS stock, p.activo AS active,
          p.fk_idCategoria AS categoryId, c.nombre AS categoryName,
-         p.fk_idMarca AS brandId, m.nombre AS brandName
+         p.fk_idMarca AS brandId, m.nombre AS brandName,
+         (SELECT ROUND(AVG(r.calificacion), 1) FROM Resena r WHERE r.fk_idProducto = p.idProducto) AS rating,
+         (SELECT COUNT(*) FROM Resena r WHERE r.fk_idProducto = p.idProducto) AS reviewCount
   FROM Producto p
   JOIN Categoria c ON c.idCategoria = p.fk_idCategoria
   JOIN Marca m ON m.idMarca = p.fk_idMarca`;
 
-// convierte una fila de la base en el objeto que responde la api
+// esto convierte una fila de la base en el objeto que responde la api
 function toProduct(row) {
   if (!row) return undefined;
   return {
@@ -26,6 +29,8 @@ function toProduct(row) {
     benefits: row.benefits.split(','),
     stock: row.stock,
     active: row.active === 1,
+    rating: row.rating,
+    reviewCount: row.reviewCount,
     category: { id: row.categoryId, name: row.categoryName },
     brand: { id: row.brandId, name: row.brandName }
   };
@@ -47,13 +52,13 @@ module.exports = {
       params.push(`%${q}%`, `%${q}%`, `%${q}%`);
     }
     if (skinType) {
-      // los productos para todas las pieles tambien salen en cualquier tipo
+      // los productos que son para todo tipo de piel tambien salen en cualquier filtro de piel
       conditions.push("(p.tipoPielRecomendado LIKE ? OR p.tipoPielRecomendado LIKE '%todas%')");
       params.push(`%${skinType}%`);
     }
     if (benefit) {
-      // los beneficios se guardan separados por coma. se agregan comas a los lados
-      // para que un beneficio no coincida con parte de otro
+      // los beneficios se guardan separados por coma asi que le ponemos comas a los lados
+      // para que un beneficio no coincida con un pedazo de otro
       conditions.push("(',' || p.beneficios || ',') LIKE ?");
       params.push(`%,${benefit},%`);
     }
@@ -65,7 +70,7 @@ module.exports = {
     const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
     const db = getDb();
 
-    // primero el total (para paginar) y despues solo la pagina pedida
+    // primero se saca el total para poder paginar y despues solo se trae la pagina que se pidio
     const { total } = db.prepare(`SELECT COUNT(*) AS total FROM (${BASE_SELECT}${where})`).get(...params);
     const rows = db
       .prepare(`${BASE_SELECT}${where} ORDER BY p.nombre COLLATE NOCASE, p.idProducto LIMIT ? OFFSET ?`)
@@ -83,7 +88,7 @@ module.exports = {
     return Number(result.lastInsertRowid);
   },
 
-  // devuelve true si el producto existia y se cambio
+  // regresa true si el producto existia y si se cambio
   update(id, data) {
     const result = getDb().prepare(`
       UPDATE Producto
@@ -95,7 +100,7 @@ module.exports = {
     return result.changes > 0;
   },
 
-  // baja logica. el producto no se borra solo se marca como no activo
+  // esto es la baja logica: el producto no se borra solo se marca como no activo
   setActive(id, active) {
     const result = getDb().prepare('UPDATE Producto SET activo = ? WHERE idProducto = ?').run(active ? 1 : 0, id);
     return result.changes > 0;

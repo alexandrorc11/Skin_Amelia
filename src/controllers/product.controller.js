@@ -1,11 +1,20 @@
 const productService = require('../services/product.service');
 
-// mismo patron que todos los controllers: try catch y status claro (ver auth.controller.js)
+// aqui usamos el mismo patron que en todos los controllers: try catch y un status claro (ver auth.controller.js)
 
-// publico. solo productos activos
+// esta es publica y solo trae productos activos
 exports.listPublic = async (req, res, next) => {
   try {
     res.status(200).json(productService.list(req.data.query, { onlyActive: true }));
+  } catch (error) {
+    next(error);
+  }
+};
+
+// esta es publica y trae los mas vendidos y los mejor calificados para ponerlos al inicio (hu-03)
+exports.featured = async (req, res, next) => {
+  try {
+    res.status(200).json(productService.featured());
   } catch (error) {
     next(error);
   }
@@ -19,7 +28,7 @@ exports.getPublic = async (req, res, next) => {
   }
 };
 
-// administradora. ve tambien los productos dados de baja
+// esta es para la administradora y tambien trae los productos dados de baja
 exports.listAdmin = async (req, res, next) => {
   try {
     res.status(200).json(productService.list(req.data.query, { onlyActive: false }));

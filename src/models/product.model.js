@@ -2,7 +2,7 @@ const { getDb } = require('../config/db');
 
 // esta es la consulta base y trae el producto junto con el nombre de su categoria y su marca
 // las columnas del diagrama se cambian a ingles con as
-// rating es el promedio de las resenas con un decimal (hu-13)
+// rating es el promedio de las resenas con un decimal (hu-13) y sold son las piezas vendidas (hu-03)
 const BASE_SELECT = `
   SELECT p.idProducto AS id, p.nombre AS name, p.precio AS price,
          p.ingredientes AS ingredients, p.tipoPielRecomendado AS skinTypes,
@@ -11,7 +11,8 @@ const BASE_SELECT = `
          p.fk_idCategoria AS categoryId, c.nombre AS categoryName,
          p.fk_idMarca AS brandId, m.nombre AS brandName,
          (SELECT ROUND(AVG(r.calificacion), 1) FROM Resena r WHERE r.fk_idProducto = p.idProducto) AS rating,
-         (SELECT COUNT(*) FROM Resena r WHERE r.fk_idProducto = p.idProducto) AS reviewCount
+         (SELECT COUNT(*) FROM Resena r WHERE r.fk_idProducto = p.idProducto) AS reviewCount,
+         (SELECT COALESCE(SUM(d.cantidad), 0) FROM DetallePedido d WHERE d.fk_idProducto = p.idProducto) AS sold
   FROM Producto p
   JOIN Categoria c ON c.idCategoria = p.fk_idCategoria
   JOIN Marca m ON m.idMarca = p.fk_idMarca`;
@@ -31,6 +32,7 @@ function toProduct(row) {
     active: row.active === 1,
     rating: row.rating,
     reviewCount: row.reviewCount,
+    sold: row.sold,
     category: { id: row.categoryId, name: row.categoryName },
     brand: { id: row.brandId, name: row.brandName }
   };
@@ -77,6 +79,21 @@ module.exports = {
       .all(...params, limit, offset);
 
     return { items: rows.map(toProduct), total };
+  },
+
+  // los mas vendidos y los mejor calificados pero solo los activos (hu-03)
+  // la consulta base se mete dentro de otra para poder usar sold y rating en el where
+  topSellers(limit) {
+    return getDb()
+      .prepare(`SELECT * FROM (${BASE_SELECT} WHERE p.activo = 1) WHERE sold > 0 ORDER BY sold DESC, name LIMIT ?`)
+      .all(limit).map(toProduct);
+  },
+
+  topRated(limit) {
+    return getDb()
+      .prepare(`SELECT * FROM (${BASE_SELECT} WHERE p.activo = 1) WHERE rating IS NOT NULL
+                ORDER BY rating DESC, reviewCount DESC, name LIMIT ?`)
+      .all(limit).map(toProduct);
   },
 
   create(data) {

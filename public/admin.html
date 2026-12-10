@@ -3,75 +3,168 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Skin Amelia - Administración</title>
+  <title>SKIN - Panel de administración</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <header>
-    <h1>Skin Amelia - Administración</h1>
-    <nav id="nav"></nav>
-  </header>
+  <header class="site-header"><div class="header-inner" id="header"></div></header>
 
   <main>
-    <div id="messages"></div>
+    <div class="admin-layout">
+      <!-- menu del panel (rs-04) y cada boton muestra una seccion -->
+      <aside class="sidebar" id="sidebar">
+        <div class="eyebrow">SKIN Control Center</div>
+        <button type="button" data-section="reports" class="active">Reportes</button>
+        <button type="button" data-section="inventory">Inventario</button>
+        <button type="button" data-section="orders">Pedidos</button>
+        <button type="button" data-section="catalog">Catálogo</button>
+      </aside>
 
-    <!-- crear y editar productos (hu-14 hu-15) -->
-    <h2 id="form-title">Nuevo producto</h2>
-    <form id="product-form" class="box">
-      <label>Nombre
-        <input type="text" name="name" required minlength="2" maxlength="120">
-      </label>
-      <label>Precio
-        <input type="number" name="price" required min="0.01" step="0.01">
-      </label>
-      <label>Ingredientes
-        <input type="text" name="ingredients" required minlength="2" maxlength="2000">
-      </label>
-      <fieldset>
-        <legend>Tipos de piel</legend>
-        <label><input type="checkbox" name="skinTypes" value="seca"> Seca</label>
-        <label><input type="checkbox" name="skinTypes" value="grasa"> Grasa</label>
-        <label><input type="checkbox" name="skinTypes" value="mixta"> Mixta</label>
-        <label><input type="checkbox" name="skinTypes" value="normal"> Normal</label>
-        <label><input type="checkbox" name="skinTypes" value="sensible"> Sensible</label>
-        <label><input type="checkbox" name="skinTypes" value="todas"> Todas</label>
-      </fieldset>
-      <label>Stock
-        <input type="number" name="stock" required min="0" step="1" value="0">
-      </label>
-      <label>Categoría
-        <select name="categoryId" id="categoryId"></select>
-      </label>
-      <label>Marca
-        <select name="brandId" id="brandId"></select>
-      </label>
-      <button type="submit" class="primary">Guardar</button>
-      <button type="button" id="cancel-edit" class="secondary hidden">Cancelar</button>
-    </form>
+      <div>
+        <div id="messages"></div>
 
-    <!-- categorias y marcas (hu-17) -->
-    <form id="category-form" class="box">
-      <label>Nueva categoría
-        <input type="text" name="name" required minlength="2" maxlength="80">
-      </label>
-      <button type="submit" class="primary">Agregar categoría</button>
-    </form>
-    <form id="brand-form" class="box">
-      <label>Nueva marca
-        <input type="text" name="name" required minlength="2" maxlength="80">
-      </label>
-      <button type="submit" class="primary">Agregar marca</button>
-    </form>
+        <!-- cu-13 reportes -->
+        <section id="section-reports">
+          <div class="spread">
+            <div>
+              <div class="eyebrow">Consola de ventas</div>
+              <h1>Métricas y reportes</h1>
+            </div>
+            <form id="report-form" class="box">
+              <label>Desde <input type="date" name="from" required></label>
+              <label>Hasta <input type="date" name="to" required></label>
+              <button type="submit" class="primary">Ver reporte</button>
+            </form>
+          </div>
+          <br>
+          <div class="kpis" id="report-kpis"></div>
+          <div class="panel">
+            <div class="eyebrow">Top sellers ranking</div>
+            <h2>Productos más vendidos</h2>
+            <p class="small muted">Solo cuentan pedidos con pago validado.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Producto</th><th>Unidades</th><th>Ingresos</th><th></th></tr></thead>
+                <tbody id="top-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 
-    <!-- lista de productos con baja y reactivacion (hu-16) -->
-    <h2>Productos</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Nombre</th><th>Precio</th><th>Categoría</th><th>Marca</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
+        <!-- cu-11 inventario -->
+        <section id="section-inventory" class="hidden">
+          <div class="eyebrow">Gestión de existencias</div>
+          <h1>Inventario y control de stock</h1>
+          <br>
+          <div class="kpis" id="inventory-kpis"></div>
+          <div class="panel table-wrap">
+            <table>
+              <thead><tr><th>Producto</th><th>Marca</th><th>Stock</th><th>Estado</th><th>Ajustar</th></tr></thead>
+              <tbody id="inventory-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- cu-12 pedidos -->
+        <section id="section-orders" class="hidden">
+          <div class="eyebrow">Logística</div>
+          <h1>Gestión de pedidos</h1>
+          <div class="row" id="order-filter">
+            <button type="button" class="chip active" data-status="">Todos</button>
+            <button type="button" class="chip" data-status="preparacion">En preparación</button>
+            <button type="button" class="chip" data-status="enviado">Enviados</button>
+            <button type="button" class="chip" data-status="entregado">Entregados</button>
+          </div>
+          <br>
+          <div class="panel table-wrap">
+            <table>
+              <thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Artículos</th><th>Total</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="order-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- cu-10 catalogo -->
+        <section id="section-catalog" class="hidden">
+          <div class="eyebrow">Gestión del catálogo</div>
+          <h1>Catálogo de productos</h1>
+          <br>
+          <div class="panel">
+            <h2 id="form-title">Nuevo producto</h2>
+            <form id="product-form" class="box">
+              <label>Nombre
+                <input type="text" name="name" required minlength="2" maxlength="120">
+              </label>
+              <label>Precio
+                <input type="number" name="price" required min="0.01" step="0.01">
+              </label>
+              <label>Ingredientes
+                <input type="text" name="ingredients" required minlength="2" maxlength="2000">
+              </label>
+              <fieldset>
+                <legend>Tipos de piel</legend>
+                <label><input type="checkbox" name="skinTypes" value="seca"> Seca</label>
+                <label><input type="checkbox" name="skinTypes" value="grasa"> Grasa</label>
+                <label><input type="checkbox" name="skinTypes" value="mixta"> Mixta</label>
+                <label><input type="checkbox" name="skinTypes" value="normal"> Normal</label>
+                <label><input type="checkbox" name="skinTypes" value="sensible"> Sensible</label>
+                <label><input type="checkbox" name="skinTypes" value="todas"> Todas</label>
+              </fieldset>
+              <fieldset>
+                <legend>Beneficios</legend>
+                <label><input type="checkbox" name="benefits" value="hidratacion"> Hidratación</label>
+                <label><input type="checkbox" name="benefits" value="antiedad"> Antiedad</label>
+                <label><input type="checkbox" name="benefits" value="control-grasa"> Control de grasa</label>
+                <label><input type="checkbox" name="benefits" value="antimanchas"> Antimanchas</label>
+                <label><input type="checkbox" name="benefits" value="proteccion-solar"> Protección solar</label>
+                <label><input type="checkbox" name="benefits" value="calmante"> Calmante</label>
+                <label><input type="checkbox" name="benefits" value="limpieza"> Limpieza</label>
+              </fieldset>
+              <label>Modo de uso
+                <input type="text" name="usage" required minlength="2" maxlength="1000">
+              </label>
+              <label>Stock
+                <input type="number" name="stock" required min="0" step="1" value="0">
+              </label>
+              <label>Categoría
+                <select name="categoryId" id="categoryId"></select>
+              </label>
+              <label>Marca
+                <select name="brandId" id="brandId"></select>
+              </label>
+              <button type="submit" class="primary">Guardar</button>
+              <button type="button" id="cancel-edit" class="secondary hidden">Cancelar</button>
+            </form>
+          </div>
+
+          <div class="panel row">
+            <form id="category-form" class="box">
+              <label>Nueva categoría
+                <input type="text" name="name" required minlength="2" maxlength="80">
+              </label>
+              <button type="submit" class="soft">Agregar categoría</button>
+            </form>
+            <form id="brand-form" class="box">
+              <label>Nueva marca
+                <input type="text" name="name" required minlength="2" maxlength="80">
+              </label>
+              <button type="submit" class="soft">Agregar marca</button>
+            </form>
+          </div>
+
+          <div class="panel table-wrap">
+            <table>
+              <thead>
+                <tr><th>Producto</th><th>Precio</th><th>Categoría</th><th>Marca</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
 

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SKIN - Detalle de producto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header"><div class="header-inner" id="header"></div></header>
+
+  <main>
+    <p class="small"><a href="/">← Volver al catálogo</a></p>
+    <div id="messages"></div>
+
+    <!-- hu-04 detalle que se llena con product.js -->
+    <section id="detail" class="panel detail hidden">
+      <div id="image"></div>
+      <div>
+        <div class="eyebrow" id="brand"></div>
+        <h1 id="name"></h1>
+        <div id="rating"></div>
+        <p class="price" id="price"></p>
+        <p id="stock"></p>
+        <h3>Tipo de piel recomendado</h3>
+        <div id="skin"></div>
+        <h3>Beneficios</h3>
+        <div id="benefits"></div>
+        <h3>Ingredientes</h3>
+        <p id="ingredients" class="muted"></p>
+        <h3>Modo de uso</h3>
+        <p id="usage" class="muted"></p>
+
+        <form id="add-form" class="row">
+          <div class="qty">
+            <button type="button" id="minus" aria-label="Menos">−</button>
+            <input type="number" name="quantity" value="1" min="1" max="99" aria-label="Cantidad">
+            <button type="button" id="plus" aria-label="Más">+</button>
+          </div>
+          <button type="submit" class="primary">Agregar al carrito</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- hu-12 y hu-13 resenas -->
+    <section id="reviews" class="panel hidden">
+      <div class="spread">
+        <div>
+          <div class="eyebrow">Opiniones de la comunidad</div>
+          <h2 id="average"></h2>
+        </div>
+      </div>
+
+      <form id="review-form" class="stack hidden">
+        <h3>Califica este producto</h3>
+        <p class="small muted">Solo puedes calificar productos que ya compraste.</p>
+        <label>Calificación
+          <select name="rating" required>
+            <option value="5">5 - Excelente</option>
+            <option value="4">4 - Muy bueno</option>
+            <option value="3">3 - Bueno</option>
+            <option value="2">2 - Regular</option>
+            <option value="1">1 - Malo</option>
+          </select>
+        </label>
+        <label>Comentario (opcional)
+          <textarea name="comment" maxlength="500" placeholder="¿Cómo sintió tu piel este producto?"></textarea>
+        </label>
+        <button type="submit" class="primary">Publicar reseña</button>
+      </form>
+
+      <div id="review-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="footer"></footer>
+  <script type="module" src="/js/product.js"></script>
+</body>
+</html>

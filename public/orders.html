@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SKIN - Mis pedidos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header"><div class="header-inner" id="header"></div></header>
+
+  <main>
+    <div class="eyebrow">Portal del cliente · Seguimiento</div>
+    <h1 id="greeting">Mis pedidos</h1>
+    <p class="muted">Revisa en qué etapa va cada compra y califica los productos que ya recibiste.</p>
+    <div id="messages"></div>
+
+    <!-- filtros por estado que se hacen en el navegador porque son pocos pedidos -->
+    <div class="row" id="status-filter">
+      <button type="button" class="chip active" data-status="">Todos</button>
+      <button type="button" class="chip" data-status="preparacion">En preparación</button>
+      <button type="button" class="chip" data-status="enviado">Enviados</button>
+      <button type="button" class="chip" data-status="entregado">Entregados</button>
+    </div>
+    <br>
+
+    <!-- hu-10 historial -->
+    <div id="orders"></div>
+  </main>
+
+  <footer class="site-footer" id="footer"></footer>
+  <script type="module" src="/js/orders.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SKIN - Mi carrito</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header"><div class="header-inner" id="header"></div></header>
+
+  <main>
+    <div class="eyebrow">Tu selección</div>
+    <h1>Mi carrito</h1>
+    <div id="messages"></div>
+
+    <div class="cart-layout">
+      <div>
+        <!-- hu-07 productos del carrito -->
+        <section class="panel">
+          <div id="shipping-note" class="small"></div>
+          <div class="progress"><div id="shipping-bar"></div></div>
+          <div id="items"></div>
+          <p id="empty" class="muted hidden">Tu carrito está vacío. <a href="/">Ir al catálogo</a></p>
+        </section>
+
+        <!-- hu-08 y hu-09 checkout en un solo paso -->
+        <section class="panel" id="checkout-box">
+          <h2>Datos de envío y pago</h2>
+          <form id="checkout-form" class="stack">
+            <label>Dirección de envío (calle, número, colonia, ciudad)
+              <input type="text" name="address" required minlength="10" maxlength="300" autocomplete="street-address">
+            </label>
+            <label>Nombre del titular de la tarjeta
+              <input type="text" name="cardHolder" required minlength="3" maxlength="100" autocomplete="cc-name">
+            </label>
+            <label>Número de tarjeta
+              <input type="text" name="cardNumber" required inputmode="numeric" maxlength="23" placeholder="4242 4242 4242 4242" autocomplete="cc-number">
+            </label>
+            <p class="small muted">
+              Pago de prueba: la tarjeta 4242 4242 4242 4242 se aprueba y la 4000 0000 0000 0002 se rechaza.
+              Nunca guardamos el número de tu tarjeta.
+            </p>
+            <button type="submit" class="primary" id="pay">Pagar y confirmar pedido</button>
+          </form>
+        </section>
+      </div>
+
+      <aside class="panel">
+        <h2>Resumen del pedido</h2>
+        <div class="summary-line"><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+        <div class="summary-line"><span>Envío</span><span id="shipping">$0.00</span></div>
+        <div class="summary-line total"><span>Total a pagar</span><span id="cart-total">$0.00</span></div>
+        <p class="small muted">El total lo calcula el servidor con los precios actuales.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="footer"></footer>
+  <script type="module" src="/js/cart.js"></script>
+</body>
+</html>

@@ -8,7 +8,7 @@ beforeEach(async () => {
   baseCatalog();
 });
 
-describe('hu-17 categorias y marcas', () => {
+describe('cu-10 categorias y marcas', () => {
   test('crea y edita categorias y el nombre no se repite sin importar mayusculas', async () => {
     const duplicate = await api().post('/api/admin/categories').set(auth(admin)).send({ name: 'limpiadores' });
     expect(duplicate.status).toBe(409);

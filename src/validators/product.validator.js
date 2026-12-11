@@ -1,6 +1,8 @@
 const { z, text } = require('./common.validator');
 
 const SKIN_TYPES = ['seca', 'grasa', 'mixta', 'normal', 'sensible', 'todas'];
+// beneficios para filtrar (hu-06). salen de lo que dijeron las entrevistas
+const BENEFITS = ['hidratacion', 'antiedad', 'control-grasa', 'antimanchas', 'proteccion-solar', 'calmante', 'limpieza'];
 
 // datos para crear o editar un producto. activo no va aqui porque
 // se cambia con su propia ruta
@@ -9,6 +11,9 @@ const product = z.object({
   price: z.number().positive().max(1000000),
   ingredients: text(2, 2000),
   skinTypes: z.array(z.enum(SKIN_TYPES)).min(1).max(SKIN_TYPES.length),
+  // modo de uso y beneficios (rf-01 y hu-04)
+  usage: text(2, 1000),
+  benefits: z.array(z.enum(BENEFITS)).min(1).max(BENEFITS.length),
   stock: z.number().int().min(0).max(100000).default(0),
   categoryId: z.number().int().positive(),
   brandId: z.number().int().positive()
@@ -25,6 +30,7 @@ const searchText = z.string().trim().max(100)
 const productFilters = z.object({
   q: searchText.optional(),
   skinType: z.enum(SKIN_TYPES).optional(),
+  benefit: z.enum(BENEFITS).optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   brandId: z.coerce.number().int().positive().optional(),
   minPrice: z.coerce.number().min(0).optional(),
@@ -36,4 +42,4 @@ const productFilters = z.object({
   path: ['minPrice']
 });
 
-module.exports = { product, productStatus, productFilters };
+module.exports = { product, productStatus, productFilters, BENEFITS };

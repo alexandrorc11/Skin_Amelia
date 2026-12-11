@@ -12,7 +12,7 @@ beforeEach(async () => {
 
 const create = (data) => api().post('/api/admin/products').set(auth(admin)).send(data);
 
-describe('hu-14 registrar producto', () => {
+describe('cu-10 registrar producto', () => {
   test('crea un producto completo y responde 201', async () => {
     const res = await create(validProduct(ids.categoryId, ids.brandId));
     expect(res.status).toBe(201);
@@ -65,7 +65,7 @@ describe('hu-14 registrar producto', () => {
   });
 });
 
-describe('hu-15 y hu-16 editar y dar de baja', () => {
+describe('cu-10 editar y dar de baja', () => {
   test('edita un producto y el cambio se ve en el catalogo', async () => {
     const { body: product } = await create(validProduct(ids.categoryId, ids.brandId));
     const res = await api().put(`/api/admin/products/${product.id}`).set(auth(admin))

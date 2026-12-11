@@ -20,6 +20,11 @@ module.exports = {
   isTest: NODE_ENV === 'test',
   port: Number(process.env.PORT) || 3000,
   jwtSecret,
+  // llave para cifrar telefono y direccion (rs-10). si no se pone se deriva de jwt_secret
+  dataKey: process.env.DATA_KEY || `datos:${jwtSecret}`,
+  // cuantos intentos fallidos seguidos bloquean una cuenta y por cuantos minutos (hu-02 y rs-07)
+  accountLockAttempts: 5,
+  accountLockMinutes: 15,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '2h',
   dbPath: process.env.DB_PATH || path.join(__dirname, '../../data/skin_amelia.db'),
   corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),

@@ -86,7 +86,7 @@ describe('hu-02 inicio de sesion', () => {
     expect(res.body.role).toBe('admin');
   });
 
-  // aqui tambien se ve el factory method. app nueva con limite de 3 intentos
+  // aqui tambien se ve el factory method porque hacemos una app nueva con limite de 3 intentos
   test('limita los intentos de login por ip (429)', async () => {
     const limitedApp = createApp({ loginLimit: 3 });
     const attempt = () => request(limitedApp).post('/api/auth/login').send({ email: 'x@example.com', password: 'Algo1234' });
@@ -135,7 +135,7 @@ describe('revision del token', () => {
   });
 });
 
-describe('hu-23 panel de admin protegido', () => {
+describe('rs-04 panel de admin protegido', () => {
   // la ruta no existe pero el guard corre antes que el 404
   test('sin sesion da 401 y un cliente da 403', async () => {
     expect((await api().get('/api/admin/cualquier-cosa')).status).toBe(401);

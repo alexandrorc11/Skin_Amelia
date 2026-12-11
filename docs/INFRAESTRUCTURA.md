@@ -66,7 +66,7 @@ Recomendado en GitHub: Settings → Branches → proteger `main` y `develop` exi
 
 ## 6. Limitaciones que hay que conocer
 - **Plan gratis de Render:** el sistema de archivos es temporal. Cada reinicio o redeploy **borra la base SQLite**. Además el servicio se duerme tras 15 minutos sin tráfico y la primera visita tarda en despertar.
-- **Por qué `SEED_DEMO=true`:** como la base empieza vacía, al arrancar se vuelve a crear la administradora y se cargan productos de ejemplo. Sirve para la demo, pero **los clientes registrados y los productos nuevos se pierden**.
+- **Por qué `SEED_DEMO=true`:** como la base empieza vacía, al arrancar se vuelve a crear la administradora y se cargan productos de ejemplo. Sirve para la demo, pero **los clientes, pedidos, reseñas y productos nuevos se pierden** en cada reinicio. Para la defensa conviene hacer la compra de demostración el mismo día y abrir la URL unos minutos antes para despertar el servicio.
 - **Para conservar datos:** usar un plan de paga con disco persistente (se activa en `render.yaml`, ver comentarios). Solo se puede una instancia con disco.
 - **La revisión de salud del CD puede pasar antes de terminar el redeploy:** el deploy hook solo *pide* el despliegue y la versión anterior sigue respondiendo un rato. Para esta etapa es suficiente.
 
@@ -76,13 +76,15 @@ En Render: el servicio → **Events/Deploys** → elegir un despliegue anterior 
 ## 8. Entornos
 | | Local | CI | Producción |
 |---|---|---|---|
-| Cómo corre | `npm start` | `npm run test:cov` y `npm run test:e2e` | Render |
+| Cómo corre | `npm start` | `npm audit`, `npm run test:cov` (mínimo 90%) y `npm run test:e2e` | Render |
 | Base de datos | `./data/skin_amelia.db` | memoria (jest) o `data/e2e.db` (e2e) | archivo en Render |
 | Variables | archivo `.env` | falsas dentro de `tests/setup-env.js` y `e2e/playwright.config.js` | panel de Render |
 
-## 9. Checklist para la entrega
+## 9. Checklist para la entrega final (v1.0.0)
 - [ ] URL desplegada pegada arriba y en el README
 - [ ] `/api/health` responde 200 en la URL
 - [ ] Secrets `RENDER_DEPLOY_HOOK_URL` y `APP_URL` configurados en GitHub
 - [ ] Un push a `main` muestra los tres jobs (tests, e2e, deploy) en verde en la pestaña Actions
 - [ ] Ramas `main` y `develop` protegidas
+- [ ] En la URL: comprar con la tarjeta 4242 4242 4242 4242, ver el pedido en el panel y cambiar su estado
+- [ ] Etiqueta `v1.0.0` creada en `main`

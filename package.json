@@ -1,7 +1,7 @@
 {
   "name": "skin-amelia",
-  "version": "0.3.1",
-  "description": "Skin Amelia - tienda en linea de skincare (sprint 3: api + frontend vanilla)",
+  "version": "1.0.0",
+  "description": "Skin Amelia - tienda en linea de skincare (entrega final: api + frontend vanilla)",
   "main": "src/server.js",
   "private": true,
   "engines": {
